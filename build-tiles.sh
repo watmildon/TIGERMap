@@ -122,7 +122,7 @@ avail_gb=$(df -BG --output=avail "$ROOT" | tail -1 | tr -dc '0-9')
 rclone lsd r2: >/dev/null 2>&1 || die "cannot reach r2: — expired credentials?"
 rm -f "$STAGE_DIR"/*   # leftovers from a hard-killed run
 find "$LOG_DIR" -maxdepth 1 -name 'run-*.log' | sort -r | tail -n +31 | xargs -r rm -f
-log "preflight ok (${avail_gb}G free)"
+log "preflight ok (${avail_gb}G free; $(command tippecanoe --version 2>&1 | head -1); $(osmium --version | head -1))"
 
 # --------------------------------------------------------- 2. refresh extracts
 step "STEP 2/8: download missing extracts"
