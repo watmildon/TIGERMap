@@ -9,6 +9,18 @@
       content="TIGER tag review map."
     />
 
+    <!-- Link previews (Slack, Discord, Mastodon, etc.). Image URL must be absolute. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TIGERMap" />
+    <meta property="og:title" content="TIGERMap" />
+    <meta property="og:description" content="Find OpenStreetMap roads imported from US Census TIGER data that still need review (tiger:reviewed=no)." />
+    <meta property="og:url" content="https://watmildon.github.io/TIGERMap/" />
+    <meta property="og:image" content="https://watmildon.github.io/TIGERMap/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="TIGERMap showing unreviewed TIGER roads in black over Nashville, Tennessee" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <link rel="icon" href="data:," />
     <script src="lib/theme.js"></script>
     <link rel="stylesheet" href="style.css" />
@@ -200,8 +212,8 @@
                 <li>
                   <div class="dropdown-item d-flex flex-row align-items-center">
                     <input class="form-check-input me-1" type="checkbox" id="NADCheckbox" onclick="updateMapLayers('NADCheckbox','NAD')">
-                    <label class="form-check-label user-select-none flex-fill" for="NADCheckbox">National Address Database</label>
-                    <a class="py-2 px-0 px-lg-2 link-info" href="https://wiki.openstreetmap.org/wiki/United_States/Boundaries" target="_blank" rel="noopener">
+                    <label class="form-check-label user-select-none flex-fill" for="NADCheckbox">National Address Database (NAD+)</label>
+                    <a class="py-2 px-0 px-lg-2 link-info" href="https://github.com/watmildon/nad-endpoint" target="_blank" rel="noopener" title="About NAD+">
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-info-circle" viewBox="0 0 16 16">
                         <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
                         <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
@@ -213,7 +225,7 @@
                   <div class="dropdown-item d-flex flex-row align-items-center">
                     <input class="form-check-input me-1" type="checkbox" id="countiesCheckbox" onclick="updateMapLayers('countiesCheckbox','counties')">
                     <label class="form-check-label user-select-none flex-fill" for="countiesCheckbox">Counties and equivalents</label>
-                    <a class="py-2 px-0 px-lg-2 link-info" href="https://dsl.richmond.edu/panorama/redlining/" target="_blank" rel="noopener">
+                    <a class="py-2 px-0 px-lg-2 link-info" href="https://wiki.openstreetmap.org/wiki/United_States/Boundaries" target="_blank" rel="noopener">
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-info-circle" viewBox="0 0 16 16">
                         <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
                         <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
@@ -245,12 +257,34 @@
                     </a>
                   </div>
                 </li>
+                <li>
+                  <div class="dropdown-item d-flex flex-row align-items-center">
+                    <input class="form-check-input me-1" type="checkbox" id="roarCheckbox" onclick="updateMapLayers('roarCheckbox','roar')">
+                    <label class="form-check-label user-select-none flex-fill" for="roarCheckbox"
+                      title="TIGER ROAR verdicts: green fully verified, blue name verified, orange alignment verified, light green unnamed verified, purple name suggestion, red invalid tiger:reviewed value">TIGER ROAR</label>
+                    <a class="py-2 px-0 px-lg-2 link-info" href="https://github.com/watmildon/TIGER-ROAR" target="_blank" rel="noopener">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-info-circle" viewBox="0 0 16 16">
+                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                        <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
+                      </svg>
+                    </a>
+                  </div>
+                </li>
               </ul>
             </div>
           </div>
 
+          <select class="form-select w-auto my-2 my-md-0 ms-md-2" id="editedSelect" aria-label="Last edited" title="Show TIGER features by when they were last edited" onchange="setEditedFilter()">
+            <option value="">Edited: any time</option>
+            <option value="last-7d">Edited: last 7 days</option>
+            <option value="last-30d">Edited: last 30 days</option>
+            <option value="last-1y">Edited: last year</option>
+            <option value="over-5y">Edited: 5+ years ago</option>
+            <option value="over-10y">Edited: 10+ years ago</option>
+          </select>
+
           <div class="input-group mx-2 my-2" style="width: 100%; min-width:150px; max-width:670px;">
-            <input type="text" class="form-control" placeholder="filter" id="filterTextBox" data-bs-html="true" title="<b>Try these:</b><br/>highway<br/>tiger:source<br/>railway<br/>surface!=asphalt,paved<br/>" data-bs-toggle="tooltip" data-placement="bottom" data-html="true" aria-label="filter" aria-describedby="basic-addon1">
+            <input type="text" class="form-control" placeholder="filter" id="filterTextBox" data-bs-html="true" title="<b>Try these:</b><br/>highway<br/>tiger:source<br/>railway<br/>surface!=asphalt,paved<br/>@timestamp&amp;lt;10y<br/>@timestamp&amp;gt;2025-01-01<br/>" data-bs-toggle="tooltip" data-placement="bottom" data-html="true" aria-label="filter" aria-describedby="basic-addon1">
             <div class="input-group-append">
               <button class="btn btn-outline-primary" style="border-radius: 0" type="button" id="filterButton" onclick="filterMap()">Filter</button>
             </div>
@@ -305,6 +339,23 @@
 
     <main>
       <div id="map"></div>
+      <aside id="roarLegend" class="roar-legend card shadow-sm" hidden>
+        <div class="card-body p-2">
+          <div class="d-flex align-items-center mb-1">
+            <strong>TIGER ROAR</strong>
+            <a class="link-info ms-1 d-inline-flex align-items-center" href="https://github.com/watmildon/TIGER-ROAR" target="_blank" rel="noopener" title="About TIGER ROAR">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="bi bi-info-circle" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
+              </svg>
+            </a>
+            <a href="#" class="small ms-auto ps-3 me-2" onclick="setAllRoarVerdicts(true); return false;">all</a>
+            <a href="#" class="small" onclick="setAllRoarVerdicts(false); return false;">none</a>
+          </div>
+          <div id="roarLegendList"></div>
+          <div id="roarLegendNote" class="small text-body-secondary mt-1 roar-note">Counts in view at zoom 11+</div>
+        </div>
+      </aside>
     </main>
 
   </body>

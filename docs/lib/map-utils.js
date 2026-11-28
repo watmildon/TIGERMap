@@ -32,6 +32,11 @@ const MapUtils = {
           if (key === "@id" && typeof(properties["@type"]) !== "undefined") {
             const t = properties["@type"];
             html += `<li>${key}=<a target="_blank" href="https://www.openstreetmap.org/${t}/${val}">${val}</a></li>`;
+          } else if (key === "@timestamp" && Number(val) >= FilterParser.MIN_OSM_TIMESTAMP) {
+            // Unix seconds -> "2025-07-17 19:46:35 UTC"; raw value on hover
+            const when = new Date(Number(val) * 1000).toISOString()
+              .replace("T", " ").replace(/\.\d+Z$/, " UTC");
+            html += `<li title="${val}">${key}=${when}</li>`;
           } else {
             html += `<li>${key}=${val}</li>`;
           }
@@ -46,10 +51,14 @@ const MapUtils = {
         "features": []
       };
 
-      // Deduplicate features by @type and @id
+      // Deduplicate features by @type and @id. Features without an OSM id
+      // (e.g. NAD+ address points, several of which can share a spot) are
+      // only merged when every property matches.
       const features = {};
       for (const f of e.features) {
-        const key = f.properties['@type'] + f.properties['@id'];
+        const key = f.properties['@id'] !== undefined
+          ? f.properties['@type'] + f.properties['@id']
+          : JSON.stringify(f.properties);
         features[key] = f;
         newHighlightSource["features"].push({
           type: "Feature",
@@ -247,6 +256,50 @@ const MapUtils = {
         console.warn(`Could not set visibility on layer ${layer}:`, e);
       }
     });
+  },
+
+  /**
+   * URL key for a layer checkbox: its ID without the "Checkbox" suffix,
+   * lowercased (e.g. "tigerRailCheckbox" -> "tigerrail").
+   * @private
+   */
+  _layerKey(checkboxId) {
+    return checkboxId.replace(/Checkbox$/, '').toLowerCase();
+  },
+
+  /**
+   * Set layer checkboxes from the `layers` URL parameter, a comma-separated
+   * list of the layers that should be checked. Checkboxes not listed are
+   * unchecked. Does nothing when the parameter is absent, so the page's
+   * default checkbox state applies.
+   * @param {Array<string>} checkboxIds - IDs of the layer checkboxes
+   */
+  initLayersFromURL(checkboxIds) {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('layers')) return;
+
+    const wanted = new Set(
+      params.get('layers').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+    );
+    checkboxIds.forEach(id => {
+      const checkBox = document.getElementById(id);
+      if (checkBox) checkBox.checked = wanted.has(this._layerKey(id));
+    });
+  },
+
+  /**
+   * Write the checked layer checkboxes to the `layers` URL parameter,
+   * keeping the other query parameters and the map hash.
+   * @param {Array<string>} checkboxIds - IDs of the layer checkboxes
+   */
+  updateLayersURL(checkboxIds) {
+    const keys = checkboxIds
+      .filter(id => document.getElementById(id)?.checked)
+      .map(id => this._layerKey(id));
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('layers', keys.join(','));
+    window.history.replaceState({}, '', url.toString());
   }
 };
 

@@ -46,13 +46,20 @@ document.addEventListener("alpine:init", async () => {
         },
         NAD: {
           type: "vector",
-          url: "pmtiles://" + urlPrefix + "NAD.pmtiles",
-          attribution: "© Public Domain, USDOT",
+          // NAD+ (USDOT NAD plus local sources), published from the nad-endpoint
+          // repo. Always the hosted copy, also when serving locally.
+          url: "pmtiles://https://nad.watmildon.org/nad-current.pmtiles",
+          attribution: '<a href="https://github.com/watmildon/nad-endpoint">NAD+</a>: USDOT NAD and local public sources',
         },
         counties: {
           type: "vector",
           url: "pmtiles://" + urlPrefix + "AllUSCounties.pmtiles",
           attribution: "© Public Domain, USDOT",
+        },
+        roar: {
+          type: "vector",
+          url: "pmtiles://" + urlPrefix + "us-roar.pmtiles",
+          attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
         },
         highlight: {
           type: "geojson",
@@ -80,9 +87,18 @@ document.addEventListener("alpine:init", async () => {
   MapUtils.addStandardControls(map);
 
   // Setup feature click handlers
-  MapUtils.setupFeatureHandlers(map, ['tigerReview']);
+  MapUtils.setupFeatureHandlers(map, ['tigerReview', 'roar', 'NAD']);
 
   window.tigerMap = map;
+
+  // Initialize overlay checkboxes from URL
+  initLayersFromURL(map);
+
+  // Build the TIGER ROAR legend (shown with the roar overlay)
+  initRoarLegend(map);
+
+  // Restore "Last edited" choice and apply filters once the map loads
+  initFiltersOnLoad(map);
 
   // Initialize filter from URL
   MapUtils.initFilterFromURL(filterMap);
