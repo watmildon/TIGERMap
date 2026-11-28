@@ -12,18 +12,44 @@ shopt -s nullglob
 cd "$(dirname "$0")"
 ROOT="$PWD"
 
-# One run at a time: a second instance's cleanup would delete a live run's
-# intermediates. flock releases the lock automatically if the holder dies.
-if command -v flock >/dev/null 2>&1; then
-    exec 9>"$ROOT/.build.lock"
-    flock -n 9 || { echo "build-tiles.sh: another run holds .build.lock; exiting" >&2; exit 1; }
-else
-    echo "build-tiles.sh: WARN: flock not found; running without overlap protection" >&2
-fi
-
 STATE_DIR="$ROOT/state"; LOG_DIR="$ROOT/logs"
 STAGE_DIR="$ROOT/staging"; TILE_DIR="$ROOT/tilesets"
 mkdir -p "$STATE_DIR" "$LOG_DIR" "$STAGE_DIR" "$TILE_DIR"
+
+HC="${TIGER_HEALTHCHECK_URL:-}"
+ping_health() { [ -n "$HC" ] && curl -fsS -m 10 --retry 3 "$HC$1" -d "$2" >/dev/null || true; }
+
+# A single tippecanoe call that runs longer than this is treated as hung.
+# A normal full run is ~130 min end to end; v2.79.0 once spun for 2.5 days.
+TIPPE_TIMEOUT="${TIPPE_TIMEOUT:-4h}"
+# A lock held longer than this means the holder is wedged; skips start alerting.
+LOCK_ALERT_H="${LOCK_ALERT_H:-6}"
+
+# One run at a time: a second instance's cleanup would delete a live run's
+# intermediates. flock releases the lock automatically if the holder dies.
+# Open with >> so a failed attempt doesn't truncate (and re-touch) the file;
+# the holder records who it is in .build.holder so skips can report its age.
+if command -v flock >/dev/null 2>&1; then
+    exec 9>>"$ROOT/.build.lock"
+    if ! flock -n 9; then
+        now=$(date +%s)
+        read -r h_pid h_start h_run < "$ROOT/.build.holder" 2>/dev/null || true
+        age_m=$(( (now - ${h_start:-$now}) / 60 ))
+        msg="lock held by pid ${h_pid:-?} (run ${h_run:-?}, ${age_m}m); skipping"
+        printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$msg" | tee -a "$LOG_DIR/lock-skips.log" >&2
+        printf '%s\tLOCKED\t-\t-\t-\t-\t-\t-\t-\t%dm0s\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$age_m" >> "$LOG_DIR/summary.tsv"
+        if [ "$age_m" -ge $(( LOCK_ALERT_H * 60 )) ]; then
+            ping_health /fail "STUCK: $msg (alert threshold ${LOCK_ALERT_H}h)"
+        else
+            ping_health /log "$msg"
+        fi
+        exit 0   # healthy overlap; a stuck holder is reported via /fail above
+    fi
+    echo "$$ $(date +%s) $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$ROOT/.build.holder"
+else
+    echo "build-tiles.sh: WARN: flock not found; running without overlap protection" >&2
+fi
 
 RUN_ID=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 RUN_LOG="$LOG_DIR/run-$(date -u +%Y%m%dT%H%M%SZ).log"
@@ -42,9 +68,6 @@ EXPECTED=(us-latest.pmtiles us-latest-streetaddress.pmtiles
 # us-latest.osm.pbf alone is a 12 GB re-download.
 DERIVED=(us-latest-tiger.osm.pbf us-latest-addrstreet.osm.pbf
          puerto-rico-latest-tiger.osm.pbf puerto-rico-latest-addrstreet.osm.pbf)
-
-HC="${TIGER_HEALTHCHECK_URL:-}"
-ping_health() { [ -n "$HC" ] && curl -fsS -m 10 --retry 3 "$HC$1" -d "$2" >/dev/null || true; }
 
 append_summary() {
   local status=$1 sizes='' f
@@ -182,6 +205,12 @@ log "data advanced: $PREV_TS -> $DATA_TS; building"
 
 # --------------------------------------------------------------- 5. build tiles
 TIPPE_COMMON=(-q -Q -zg --drop-densest-as-needed --extend-zooms-if-still-dropping)
+tippecanoe() {   # every call is bounded: a hang must fail the run, not hold the lock for days
+  local rc=0
+  timeout --kill-after=5m "$TIPPE_TIMEOUT" tippecanoe "$@"   # timeout execs the binary, not this function || rc=$?
+  [ "$rc" -eq 124 ] && die "tippecanoe exceeded TIPPE_TIMEOUT=$TIPPE_TIMEOUT (likely hung): $*"
+  [ "$rc" -eq 0 ] || die "tippecanoe failed (exit $rc): $*"
+}
 
 step "STEP 5/8: TIGER-reviewed highways"
 osmium tags-filter --remove-tags --overwrite us-latest.osm.pbf w/tiger:reviewed \
