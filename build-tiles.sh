@@ -221,7 +221,7 @@ log "data advanced: $PREV_TS -> $DATA_TS; building"
 TIPPE_COMMON=(-q -Q -zg --drop-densest-as-needed --extend-zooms-if-still-dropping)
 tippecanoe() {   # every call is bounded: a hang must fail the run, not hold the lock for days
   local rc=0
-  timeout --kill-after=5m "$TIPPE_TIMEOUT" tippecanoe "$@"   # timeout execs the binary, not this function || rc=$?
+  timeout --kill-after=5m "$TIPPE_TIMEOUT" tippecanoe "$@" || rc=$?   # timeout execs the binary, not this function
   [ "$rc" -eq 124 ] && die "tippecanoe exceeded TIPPE_TIMEOUT=$TIPPE_TIMEOUT (likely hung): $*"
   [ "$rc" -eq 0 ] || die "tippecanoe failed (exit $rc): $*"
 }
