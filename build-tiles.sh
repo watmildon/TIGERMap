@@ -151,10 +151,10 @@ fetch() {   # $1 = url, $2 = file, $3 = cookie jar (optional); a partial downloa
 GF=https://download.geofabrik.de/north-america
 GFI=https://osm-internal.download.geofabrik.de/north-america   # still the pre-2026 layout
 fetch $GFI/us-latest-internal.osm.pbf   us-latest.osm.pbf "$COOKIE"
-fetch $GF/us/puerto-rico-latest.osm.pbf puerto-rico-latest.osm.pbf
-fetch $GF/us/washington-latest.osm.pbf  washington-latest.osm.pbf
-fetch $GF/us/utah-latest.osm.pbf        utah-latest.osm.pbf
-fetch $GF/us/wisconsin-latest.osm.pbf   wisconsin-latest.osm.pbf
+fetch $GF/us/puerto-rico/puerto-rico-latest.osm.pbf puerto-rico-latest.osm.pbf
+fetch $GF/us/washington/washington-latest.osm.pbf   washington-latest.osm.pbf
+fetch $GF/us/utah/utah-latest.osm.pbf               utah-latest.osm.pbf
+fetch $GF/us/wisconsin/wisconsin-latest.osm.pbf     wisconsin-latest.osm.pbf
 
 step "STEP 3/8: apply replication diffs"
 run_up_to_date() {   # $1 = file, $2 = replication server, $3 = cookie jar or empty; prints the exit code
@@ -179,7 +179,7 @@ update_extract() {   # $1 = file, $2 = replication server, $3 = full extract url
        # is fine and the diff chain itself is broken upstream (Geofabrik once
        # served an empty utah 000/004/936.state.txt, wedging every run for two
        # weeks). No amount of retrying fixes that; a fresh full extract does.
-       curl -fsS -m 60 --retry 3 ${4:+-b "$4"} "$2/state.txt" | grep '^sequenceNumber=[0-9]' >/dev/null \
+       curl -fsSL -m 60 --retry 3 ${4:+-b "$4"} "$2/state.txt" | grep '^sequenceNumber=[0-9]' >/dev/null \
            || die "pyosmium-up-to-date failed for $1 (exit $rc) and $2 is unreachable"
        log "WARN: replication chain for $1 looks broken upstream (exit $rc); re-downloading full extract"
        download "$3" "$1" "${4:-}" || die "re-download of $1 failed"
@@ -188,10 +188,10 @@ update_extract() {   # $1 = file, $2 = replication server, $3 = full extract url
   esac
 }
 update_extract us-latest.osm.pbf          $GFI/us-updates               $GFI/us-latest-internal.osm.pbf "$COOKIE"
-update_extract puerto-rico-latest.osm.pbf $GF/us/puerto-rico-updates    $GF/us/puerto-rico-latest.osm.pbf
-update_extract washington-latest.osm.pbf  $GF/us/washington-updates     $GF/us/washington-latest.osm.pbf
-update_extract utah-latest.osm.pbf        $GF/us/utah-updates           $GF/us/utah-latest.osm.pbf
-update_extract wisconsin-latest.osm.pbf   $GF/us/wisconsin-updates      $GF/us/wisconsin-latest.osm.pbf
+update_extract puerto-rico-latest.osm.pbf $GF/us/puerto-rico/updates    $GF/us/puerto-rico/puerto-rico-latest.osm.pbf
+update_extract washington-latest.osm.pbf  $GF/us/washington/updates     $GF/us/washington/washington-latest.osm.pbf
+update_extract utah-latest.osm.pbf        $GF/us/utah/updates           $GF/us/utah/utah-latest.osm.pbf
+update_extract wisconsin-latest.osm.pbf   $GF/us/wisconsin/updates      $GF/us/wisconsin/wisconsin-latest.osm.pbf
 
 # ------------------------------------------------------- 4. no-op / stale gate
 step "STEP 4/8: freshness gate"
