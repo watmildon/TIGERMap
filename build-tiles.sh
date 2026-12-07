@@ -258,7 +258,9 @@ step "STEP 7/8: state layers"
 build_state() {   # $1 = state name, $2 = its data timestamp
   osmium export --attributes type,id,version,timestamp --overwrite \
       "$1-latest.osm.pbf" -o "$1-latest.geojson"
-  tippecanoe "${TIPPE_COMMON[@]}" -l allFeatures -o "$STAGE_DIR/$1-latest.pmtiles" \
+  # -Z5: zooms 0-4 cost ~80% of the build (one tile per zoom, retried serially by
+  # --drop-densest-as-needed) and the state viewers open at z6.5-7. Output at z5+ is unchanged.
+  tippecanoe "${TIPPE_COMMON[@]}" -Z5 -l allFeatures -o "$STAGE_DIR/$1-latest.pmtiles" \
       "$1-latest.geojson" -N "$2"
   log "built $1-latest.pmtiles ($(stat -c%s "$STAGE_DIR/$1-latest.pmtiles") bytes)"
 }
