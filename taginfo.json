@@ -1,0 +1,48 @@
+{
+  "data_format": 1,
+  "data_url": "https://raw.githubusercontent.com/watmildon/TIGERMap/main/taginfo.json",
+  "project": {
+    "name": "TIGERMap",
+    "description": "A map of US roads, railways and other features from the TIGER import that still need review",
+    "project_url": "https://watmildon.github.io/TIGERMap/",
+    "doc_url": "https://github.com/watmildon/TIGERMap",
+    "icon_url": "https://watmildon.github.io/TIGERMap/favicon.svg",
+    "contact_name": "watmildon",
+    "contact_email": "watmildon.projects@gmail.com"
+  },
+  "tags": [
+    {
+      "key": "tiger:reviewed",
+      "object_types": ["way"],
+      "description": "Ways with this tag are included in the map data"
+    },
+    {
+      "key": "tiger:reviewed",
+      "value": "no",
+      "object_types": ["way"],
+      "description": "Shown as needing review"
+    },
+    {
+      "key": "railway",
+      "value": "rail",
+      "object_types": ["way"],
+      "description": "Unreviewed railways have their own layer"
+    },
+    {
+      "key": "man_made",
+      "value": "pipeline",
+      "object_types": ["way"],
+      "description": "Unreviewed pipelines have their own layer"
+    },
+    {
+      "key": "power",
+      "object_types": ["way"],
+      "description": "Unreviewed power features have their own layer"
+    },
+    {
+      "key": "addr:street",
+      "object_types": ["node", "way", "relation"],
+      "description": "Shown as a layer, to help check road names"
+    }
+  ]
+}
